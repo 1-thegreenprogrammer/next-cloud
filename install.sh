@@ -178,6 +178,42 @@ verify_docker() {
     print_status "Docker installation verified successfully!"
 }
 
+# Generate secure password
+generate_password() {
+    openssl rand -base64 32 | tr -d "=+/" | cut -c1-25
+}
+
+# Get user input for configuration
+get_configuration() {
+    print_status "Configuring Nextcloud deployment..."
+    
+    # Generate secure password
+    DB_PASSWORD=$(generate_password)
+    print_status "Generated secure database password"
+    
+    # Get trusted domain
+    echo
+    read -p "Enter your trusted domain or IP address (default: localhost): " TRUSTED_DOMAIN
+    TRUSTED_DOMAIN=${TRUSTED_DOMAIN:-localhost}
+    print_status "Trusted domain set to: $TRUSTED_DOMAIN"
+    
+    # Update docker-compose.yaml with generated values
+    print_status "Updating docker-compose.yaml with configuration..."
+    
+    # Create backup of original file
+    cp docker-compose.yaml docker-compose.yaml.backup
+    
+    # Replace placeholders
+    sed -i.tmp "s/POSTGRES_PASSWORD= generate a password /POSTGRES_PASSWORD=$DB_PASSWORD/" docker-compose.yaml
+    sed -i.tmp "s/NEXTCLOUD_TRUSTED_DOMAINS=put your ip or domaine name here /NEXTCLOUD_TRUSTED_DOMAINS=$TRUSTED_DOMAIN/" docker-compose.yaml
+    rm docker-compose.yaml.tmp
+    
+    print_status "Configuration updated successfully!"
+    print_warning "Database password: $DB_PASSWORD"
+    print_warning "Save this password securely for future reference"
+    echo
+}
+
 # Deploy Nextcloud
 deploy_nextcloud() {
     print_status "Deploying Nextcloud..."
@@ -244,12 +280,16 @@ main() {
     # Verify Docker installation
     verify_docker
     
+    # Get configuration from user
+    get_configuration
+    
     # Deploy Nextcloud
     deploy_nextcloud
     
     print_status "Installation completed successfully!"
     print_status "Nextcloud is now running at http://localhost:8080"
     print_warning "Don't forget to configure your Nextcloud instance by visiting the URL above"
+    print_warning "Your database password has been saved to docker-compose.yaml"
 }
 
 # Run main function
