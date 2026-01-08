@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: nextcloud-db
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=nextcloud
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=v3QkfkVK+3t/TmO8nB+tShGjBbmVQWXJOhUk3yFVbqQ=
+    networks:
+      - nextcloud-network
+
+  redis:
+    image: redis:alpine
+    container_name: nextcloud-redis
+    restart: unless-stopped
+    networks:
+      - nextcloud-network
+
+  nextcloud:
+    image: nextcloud:latest
+    container_name: nextcloud
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - nextcloud_data:/var/www/html
+    environment:
+      - POSTGRES_HOST=db
+      - POSTGRES_DB=nextcloud
+      - POSTGRES_USER=nextcloud
+      - POSTGRES_PASSWORD=v3QkfkVK+3t/TmO8nB+tShGjBbmVQWXJOhUk3yFVbqQ=
+      - REDIS_HOST=redis
+      - NEXTCLOUD_TRUSTED_DOMAINS=141.94.214.119
+    depends_on:
+      - db
+      - redis
+    networks:
+      - nextcloud-network
+
+volumes:
+  db_data:
+  nextcloud_data:
+
+networks:
+  nextcloud-network:
+    driver: bridge
