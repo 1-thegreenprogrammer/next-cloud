@@ -68,6 +68,68 @@ This project provides a complete Nextcloud setup using Docker Compose with:
 - `db_data`: PostgreSQL data persistence
 - `nextcloud_data`: Nextcloud application data
 
+## Kubernetes Installation
+
+### Prerequisites
+- Kubernetes cluster (local or cloud)
+- kubectl configured and working
+- Ingress controller (optional, for domain access)
+
+### Quick Start with Kubernetes
+
+1. **Run the Kubernetes installation script:**
+   ```bash
+   ./k8s/k8s-install.sh
+   ```
+
+2. **Access Nextcloud:**
+   - Via Ingress: `http://nextcloud.local` (or your configured domain)
+   - Via LoadBalancer: Check external IP with `kubectl get svc -n nextcloud`
+
+### Manual Kubernetes Deployment
+
+1. **Generate passwords and update secrets:**
+   ```bash
+   # Generate base64 encoded passwords
+   echo -n "your-postgres-password" | base64
+   echo -n "your-admin-password" | base64
+   
+   # Update k8s/secret.yaml with encoded values
+   ```
+
+2. **Apply manifests:**
+   ```bash
+   kubectl apply -f k8s/namespace.yaml
+   kubectl apply -f k8s/configmap.yaml
+   kubectl apply -f k8s/secret.yaml
+   kubectl apply -f k8s/postgres-pvc.yaml
+   kubectl apply -f k8s/nextcloud-pvc.yaml
+   kubectl apply -f k8s/postgres-service.yaml
+   kubectl apply -f k8s/redis-service.yaml
+   kubectl apply -f k8s/nextcloud-service.yaml
+   kubectl apply -f k8s/postgres-deployment.yaml
+   kubectl apply -f k8s/redis-deployment.yaml
+   kubectl apply -f k8s/nextcloud-deployment.yaml
+   kubectl apply -f k8s/ingress.yaml
+   ```
+
+3. **Monitor deployment:**
+   ```bash
+   kubectl get pods -n nextcloud -w
+   ```
+
+### Kubernetes Components
+
+| Component | Purpose | Manifest |
+|-----------|---------|----------|
+| Namespace | Isolation | `namespace.yaml` |
+| ConfigMap | Configuration | `configmap.yaml` |
+| Secrets | Passwords | `secret.yaml` |
+| PVCs | Storage | `postgres-pvc.yaml`, `nextcloud-pvc.yaml` |
+| Deployments | Pods | `postgres-deployment.yaml`, `redis-deployment.yaml`, `nextcloud-deployment.yaml` |
+| Services | Networking | `postgres-service.yaml`, `redis-service.yaml`, `nextcloud-service.yaml` |
+| Ingress | External Access | `ingress.yaml` |
+
 ## Installation Script
 
 The `install.sh` script provides automated installation for multiple operating systems:
